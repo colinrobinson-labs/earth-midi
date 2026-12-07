@@ -35,7 +35,7 @@
 @keyframes wlcBlink{50%{opacity:.25}}
 .wlc-opts{display:grid;gap:8px}
 .wlc-o{display:grid;grid-template-columns:44px 1fr auto;align-items:center;gap:14px;width:100%;text-align:left;padding:13px 14px;border-radius:var(--r2);border:1px solid var(--line2);background:var(--panel2);color:var(--fg);cursor:pointer;font:inherit;transition:border-color .15s,background .15s,transform .15s}
-.wlc-o:hover,.wlc-o:focus-visible{border-color:var(--oc);background:var(--sf3);outline:none}.wlc-o:active{transform:scale(.99)}
+.wlc-o:hover,.wlc-o:focus-visible{border-color:var(--oc);background:var(--sf3)}.wlc-o:active{transform:scale(.99)}
 .wlc-o b{display:block;font:700 15px var(--disp);letter-spacing:0}
 .wlc-o small{display:block;font:13px/1.4 var(--body);color:var(--mute);margin-top:2px}
 .wlc-o .go-ar{font:16px var(--mono);color:var(--mute);transition:transform .15s,color .15s}.wlc-o:hover .go-ar{transform:translateX(3px);color:var(--oc)}

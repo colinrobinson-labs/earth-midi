@@ -118,7 +118,7 @@ html.cns-on,html.cns-on body{overflow:hidden!important;overscroll-behavior:none}
 .cns-seg button{height:42px;padding:0 13px;border:0;border-radius:0;background:var(--sf1);color:var(--mute);font:500 13px var(--body)}
 .cns-seg button[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
 .cns-rd{display:flex;gap:6px;align-items:center;min-width:0;overflow:hidden;font:600 11px var(--mono)}
-.cns-rd span{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line2);border-radius:999px;padding:5px 10px;background:var(--sf1);white-space:nowrap}
+.cns-rd span{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line2);border-radius:999px;padding:5px 10px;background:var(--sf1);white-space:nowrap;flex:none}
 .cns-rd b{font-variant-numeric:tabular-nums;min-width:4ch;text-align:right;color:var(--q)}
 .cns-sp{flex:1}
 .cns-tb{height:42px;display:inline-flex;align-items:center;gap:7px;padding:0 12px;border-radius:8px;background:var(--sf1);color:var(--fg);border:1px solid var(--line2);font:500 13px var(--body);flex:none}
@@ -226,7 +226,7 @@ html.cns-on,html.cns-on body{overflow:hidden!important;overscroll-behavior:none}
 .pbig .grd{min-width:0;padding:6px 8px;border-radius:8px;background:var(--sf1);border:1px solid var(--line)}
 .pbig .grd svg{display:block;width:100%;height:auto}
 .pbig .grd .gn{display:flex;justify-content:space-between;font:10px var(--mono);color:var(--mute);margin-top:3px}
-.cx.pulse.dim .pbody{opacity:.55}
+.cx.pulse.dim .pbody .cf,.cx.pulse.dim .grd svg{opacity:.55}
 .pnote{font:11px var(--mono);color:var(--mute);margin:4px 0 0}
 .cx-h .pgo{margin-left:auto;height:30px;padding:0 10px;border-radius:9px;background:var(--q);color:var(--bg);border:0;font:700 11px var(--mono);letter-spacing:0;text-transform:none}
 .cns.edit .cx-h .pgo{display:none}
@@ -295,6 +295,13 @@ html.cns-on,html.cns-on body{overflow:hidden!important;overscroll-behavior:none}
 .cns .cx-h .pgo{background:transparent;color:var(--fg);border:1px solid var(--line2)}
 .cns .chips:not(.gen) button[aria-pressed="true"],.cns .cns-tray button[aria-pressed="true"]{background:var(--fg);border-color:var(--fg);color:var(--bg);box-shadow:none}
 .cns .cns-tb[aria-pressed="true"]{border-color:var(--fg);color:var(--fg);background:var(--sf2)}
+/* tablet portrait: strip names stay on one line, and the title makes room for the readouts (the view switch already says Console) */
+@container (max-width:900px){.cns .cs-h b{font-size:10.5px;letter-spacing:-.01em;white-space:nowrap;word-break:normal}}
+@container (max-width:820px){.cns-top h2{display:none}}
+/* Windows High Contrast (forced colours) */
+@media (forced-colors:active){.cns{background:Canvas}.cns-play,.cns-play i{forced-color-adjust:none}.cns-play,.cns-play.on{background:ButtonFace;color:ButtonText;border:1px solid ButtonText;box-shadow:none}
+ .cf-tr::before{forced-color-adjust:none;background:ButtonText!important;box-shadow:none!important}
+ .cpiano button[aria-pressed="true"]{background:Highlight!important;color:HighlightText!important;box-shadow:none}}
 `;
   const st = document.createElement("style");
   st.textContent = css;

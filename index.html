@@ -6,9 +6,10 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://earthmidi.goatcounter.com; media-src 'self' data: blob:; connect-src 'self' data: blob: https://earthquake.usgs.gov https://services.swpc.noaa.gov https://api.tidesandcurrents.noaa.gov https://api.open-meteo.com https://marine-api.open-meteo.com https://air-quality-api.open-meteo.com https://eonet.gsfc.nasa.gov https://api.wheretheiss.at https://celestrak.org https://earthmidi.goatcounter.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Earth MIDI · the planet as a live instrument</title>
-<meta name="description" content="The planet as an instrument. Earthquakes, solar wind, flares, ocean swell, tides, the jet stream, the ISS and seven more live feeds, played as sound and sent as MIDI. Same reading, same note, synthesized in your browser.">
-<meta name="theme-color" content="#05070a">
-<meta property="og:title" content="Earth MIDI · the planet as an instrument">
+<meta name="description" content="The planet as a live instrument. Earthquakes, solar wind, flares, ocean swell, tides, the jet stream, the ISS and seven more live feeds, played as sound and sent as MIDI. Same reading, same note, synthesized in your browser.">
+<meta name="theme-color" content="#07090b">
+<meta name="color-scheme" content="dark">
+<meta property="og:title" content="Earth MIDI · the planet as a live instrument">
 <meta property="og:description" content="Live earthquakes, solar wind, ocean swell, the ISS and more, turned into music and MIDI. Real data, same rule every time, synthesized live.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://earthmidi.com/">
@@ -17,7 +18,7 @@
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Earth MIDI: the planet as a live instrument">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Earth MIDI · the planet as an instrument">
+<meta name="twitter:title" content="Earth MIDI · the planet as a live instrument">
 <meta name="twitter:description" content="Live earthquakes, solar wind, ocean swell, the ISS and more, turned into music and MIDI. Real data, same rule every time, synthesized live.">
 <meta name="twitter:image" content="https://earthmidi.com/og.png?v=2">
 <meta name="author" content="Colin Robinson">
@@ -35,6 +36,7 @@
 <script src="js/boot.js"></script>
 <style>
 :root{
+ color-scheme:dark;
  /* Earth MIDI design tokens (docs/design-system.md). Chrome is neutral graphite; the 13 layer hues are data colours. */
  --bg:#07090b;--sf0:#0c0f12;--sf1:#0a0d10;--sf2:#12161a;--sf3:#181d22;
  --panel:var(--sf0);--panel2:#101418;
@@ -648,10 +650,26 @@ html.embed .bar{padding-right:min(330px,40vw)}
 html.embed .wrap{padding-top:8px}html.embed body{padding-bottom:var(--dock)}
 .embcred{position:fixed;top:calc(8px + env(safe-area-inset-top,0px));right:max(10px,env(safe-area-inset-right,0px));z-index:60;font:12px var(--mono);color:var(--fg2);background:rgba(12,15,18,.85);border:1px solid var(--line2);border-radius:999px;padding:6px 12px;text-decoration:none}
 .embcred b{color:var(--fg)}
+/* narrow phones with a MIDI menu (Android): keep the Live/Rewind menu readable; at 370px and under MIDI takes its own row */
+@media (max-width:400px){.ctl-mode{flex:1 1 84px;min-width:84px}.ctl-midi{flex:1 1 96px;min-width:96px}.bar .ctl-midi .cap{left:8px}.bar .ctl-midi select{width:100%;padding-left:36px;padding-right:8px}}
+@media (max-width:370px){.ctl-midi{order:3;flex-basis:100%}.tools{order:2}}
+/* iOS zooms the page when a focused field is under 16px */
+@media (pointer:coarse){input[type=number],input[type=text],input[type=search],select,.ctl select,.pc select,.exp select{font-size:16px}}
+/* Windows High Contrast (forced colours): keep what colour alone was saying */
+@media (forced-colors:active){
+ [aria-pressed="true"],[aria-selected="true"],[aria-current]:not([aria-current="false"]){forced-color-adjust:none;background:Highlight!important;color:HighlightText!important;border-color:Highlight!important;box-shadow:none!important}
+ [aria-pressed="true"] *,[aria-selected="true"] *,[aria-current]:not([aria-current="false"]) *{color:HighlightText!important}
+ .go,.go i{forced-color-adjust:none}.go,.go.on{background:ButtonFace;color:ButtonText;border:1px solid ButtonText;box-shadow:none;animation:none}
+ h1 .L{forced-color-adjust:none}
+ .lvl::-webkit-slider-runnable-track,.ctl-vol input::-webkit-slider-runnable-track,.dvol input::-webkit-slider-runnable-track{forced-color-adjust:none;background:ButtonText}
+ .lvl::-moz-range-track,.ctl-vol input::-moz-range-track,.dvol input::-moz-range-track{forced-color-adjust:none;background:ButtonText}
+ .lvl::-webkit-slider-thumb,.ctl-vol input::-webkit-slider-thumb,.dvol input::-webkit-slider-thumb{forced-color-adjust:none;background:Canvas;border-color:ButtonText;box-shadow:none}
+ .lvl::-moz-range-thumb,.ctl-vol input::-moz-range-thumb,.dvol input::-moz-range-thumb{forced-color-adjust:none;background:Canvas;border-color:ButtonText}
+}
 </style>
 </head>
 <body>
-<div class="wrap" role="main">
+<div class="wrap">
 <header>
   <div class="brand">
     <h1 id="title" aria-label="Earth MIDI">EARTH MIDI</h1>
@@ -659,6 +677,7 @@ html.embed .wrap{padding-top:8px}html.embed body{padding-bottom:var(--dock)}
   </div>
   <p class="stag">The planet, played live. Every note is a real event.</p>
 </header>
+<main>
 
 
 
@@ -780,7 +799,7 @@ html.embed .wrap{padding-top:8px}html.embed body{padding-bottom:var(--dock)}
     <tr><td>Rhythm (Pulse)</td><td class="ai0">No</td><td>Tempo from the measurement you pick (solar wind by default; wind, rain, pressure, storms, quakes, tides, Kp, jet stream or temperature), scaled into the genre's range by the same formula every time. Hats from the quake rate, shaker from rainfall, swing from wind, ghost snares from Kp, fills from big quakes.</td></tr>
     <tr><td>Exports</td><td class="ai0">No</td><td>WAV, stems, MIDI and data files are written byte by byte by this page's code.</td></tr>
     <tr><td>Building the site</td><td>Before, not now</td><td>Claude (an AI) helped design and write the code, including the rules that map each sensor to pitch, filters and rhythm. Once written, the rules don't change.</td></tr></table></div>
-    <div><div class="onlyai"><h5>Where AI was used: building, not playing</h5><div><b>Claude (an AI) helped Colin design and build this site, including the rules that turn each reading into sound.</b> That all happened before you got here. No AI runs while you listen: no model picks a note, makes a sound or changes a rule. Don't take anyone's word for it: the ledger below lists every server this page talks to, live, and <a href="https://github.com/colinrobinson-labs/earth-midi">the code is public</a>.</div></div>
+    <div><div class="onlyai"><h5>Where AI was used: building, not playing</h5><div><b>Claude (an AI) helped me design and build this site, including the rules that turn each reading into sound.</b> That all happened before you got here. No AI runs while you listen: no model picks a note, makes a sound or changes a rule. Don't take anyone's word for it: the ledger below lists every server this page talks to, live, and <a href="https://github.com/colinrobinson-labs/earth-midi">the code is public</a>.</div></div>
     <details class="led"><summary>Live network ledger · <span id="reqs">0</span> requests to <span id="hosts">0</span> servers · AI services: <b class="ai0" id="aiHits2">0</b></summary><ul id="ledger"></ul><p class="cspnote">This page carries a security policy that lets your browser connect only to the data sources above and the anonymous visit counter. The browser itself refuses every other host, so the page can't reach an AI service even if it tried.</p></details></div>
   </div>
   </div>
@@ -791,6 +810,7 @@ html.embed .wrap{padding-top:8px}html.embed body{padding-bottom:var(--dock)}
   <p style="font-size:12px">Every export carries this credit: WAV metadata, MIDI copyright and text events, CSV and JSON headers, README and CREDIT files in each zip, and burned into video clips. Underlying data: USGS, NOAA and NASA (public domain) and Open-Meteo (CC BY 4.0, attribution included in every file).</p></div></details>
 </div>
 <p class="sback">Want the whole instrument? <button type="button" id="bFull">Show everything</button></p>
+</main>
 <footer>
   <p><b>Earth MIDI by Colin Robinson</b> · <a href="whats-new.html">v1.0</a> · earthmidi.com · © 2026 Colin Robinson. Site, code and sound design all rights reserved; what you record or export is yours to use under the credit license above. <a href="https://github.com/colinrobinson-labs/earth-midi/blob/main/LICENSE.md">Full notice</a>.</p>
   <p id="privacy"><b>Privacy:</b> no accounts, cookies or ads. Visits and a few button presses are counted anonymously with <a href="https://www.goatcounter.com" target="_blank" rel="noopener">GoatCounter</a>, with no cookies and nothing that identifies you. Your settings and presets stay in this browser. Fonts and code are served from earthmidi.com; your browser fetches live data from the public sources below, which see your IP address like any website. <a href="privacy.html">Privacy policy</a>.</p>

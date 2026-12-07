@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 const require = createRequire(import.meta.url);
 const AXE = readFileSync(require.resolve("axe-core/axe.min.js"), "utf8");
 const SITE = (process.env.SITE || "http://localhost:8765/").replace(/\/?$/, "/");
-const PAGES = ["", "support.html", "press.html", "whats-new.html", "privacy.html", "404.html", "#simple", "#embed"];
+const PAGES = ["", "support.html", "press.html", "whats-new.html", "privacy.html", "404.html", "#simple", "#embed", "#console", "#zeus"];
 const VIEWS = { phone: devices["iPhone 13"], desktop: { viewport: { width: 1440, height: 900 } } };
 const IGNORE = /Failed to load resource|net::ERR_|status of 4\d\d|status of 5\d\d|goatcounter|MIDI|AudioContext was not allowed/i;
 const failures = [];
@@ -29,7 +29,7 @@ for (const [view, opts] of Object.entries(VIEWS)) {
         // first visit shows the welcome card: start Ambient, then let it play
         const amb = page.locator('#wlc[open] [data-c="ambient"]');
         if (await amb.count()) await amb.click();
-        else { const go = page.locator(".go:visible").first(); if (await go.count()) await go.click(); }
+        else { const go = page.locator(path === "#console" ? "#cnPlay" : ".go:visible").first(); if (await go.count()) await go.click(); } // the Console covers the page, so it has its own Play
         await page.waitForTimeout(4000);
         const w = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
         if (w[0] > w[1] + 1) errs.push(`page scrolls sideways (${w[0]}px wide in a ${w[1]}px window)`);
