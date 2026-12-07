@@ -12,6 +12,11 @@
   try {
     Object.assign(CAP, JSON.parse(localStorage.getItem("em.cap") || "{}"));
   } catch (_) {}
+  // a damaged saved value falls back to the default instead of recording forever or picking a missing option
+  if (![0, 15, 30, 60].includes(CAP.len)) CAP.len = 30;
+  if (!["video", "audio"].includes(CAP.kind)) CAP.kind = "video";
+  if (typeof CAP.afmt !== "string") CAP.afmt = "wav";
+  if (typeof CAP.shape !== "string") CAP.shape = IS_MOBILE ? "vertical" : "square";
   const capSave = () => {
     try {
       localStorage.setItem("em.cap", JSON.stringify(CAP));

@@ -64,3 +64,11 @@ test("a dense random track comes out clean", () => {
   for (let i = 0; i < 2000; i++) { const t = Math.floor(rnd() * 5000), n = 60 + Math.floor(rnd() * 5); ev.push([t, [ON, n, 1 + Math.floor(rnd() * 126)]], [t + Math.floor(rnd() * 400), [OFF, n, 0]]); }
   check(tidy(ev));
 });
+
+test("a long performance (40,000 notes on one track) still writes a file", () => {
+  // spreading a whole track into push() used to overflow the call stack after about 35 minutes of Pulse
+  E.sandbox.Blob ??= class { constructor(parts) { this.size = parts[0].length; } };
+  E.sandbox.TextEncoder ??= TextEncoder;
+  const size = E.run(`(() => { const ev = []; for (let i = 0; i < 40000; i++) { ev.push([i * 10, [0x90, 60, 100]]); ev.push([i * 10 + 5, [0x80, 60, 0]]); } return smf([{ name: "t", ev }], 480, 120).size; })()`);
+  assert.ok(size > 40000 * 6, `file is ${size} bytes`);
+});

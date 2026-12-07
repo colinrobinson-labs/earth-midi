@@ -61,12 +61,17 @@ self.addEventListener("fetch", e => {
   if (isPage || isData) {
     const name = isData ? DATA : SHELL;
     e.respondWith((async () => {
-      try { const res = await timeout(fetch(req), isPage ? 4000 : 8000); e.waitUntil(put(name, req, res.clone())); return res; }
+      // data gives up sooner than the page's own 8 s abort, so the last good copy can still win on a hung connection
+      const net = fetch(req);
+      try { const res = await timeout(net, isPage ? 4000 : 5000); e.waitUntil(put(name, req, res.clone())); return res; }
       catch (err) {
         const c = await caches.open(name);
         const hit = await c.match(req, { ignoreSearch: isPage }) || (req.mode === "navigate" && url.pathname === here ? await c.match(here) : null);
         if (hit) return hit;
-        throw err;
+        // nothing cached: a slow network still beats an error page, so keep waiting for it
+        const res = await net;
+        if (res.ok) e.waitUntil(put(name, req, res.clone()));
+        return res;
       }
     })());
     return;

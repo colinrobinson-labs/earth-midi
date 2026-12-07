@@ -176,8 +176,9 @@ function smf(tracks, tpq, bpm) {
       (b.length >>> 16) & 255,
       (b.length >>> 8) & 255,
       b.length & 255,
-      ...b,
     );
+    // append in a loop: spreading a long track into push() overflows the call stack (about 35 min of Pulse)
+    for (let i = 0; i < b.length; i++) out.push(b[i]);
   });
   return new Blob([new Uint8Array(out)], { type: "audio/midi" });
 }
@@ -1014,8 +1015,7 @@ const shareURL = () =>
   "#s=" +
   btoa(unescape(encodeURIComponent(JSON.stringify({ cfg: CFG, style: S.style, mode: +$("mode").value }))));
 async function shareLink() {
-  const u = shareURL();
-  history.replaceState(null, "", u.slice(u.indexOf("#")));
+  const u = shareURL(); // not written to the address bar: a reload would re-apply it over later changes
   if (navigator.share && IS_MOBILE) {
     try {
       await navigator.share({ title: "Earth MIDI", text: "The planet as an instrument, with my settings", url: u });

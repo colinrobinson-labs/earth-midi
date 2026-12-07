@@ -368,6 +368,8 @@ const ARRANGE = (() => {
       gy: y - r.top,
       x,
       y,
+      x0: x,
+      y0: y,
       pid,
       sc: scroller(it),
       last: null,
