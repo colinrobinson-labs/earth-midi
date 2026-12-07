@@ -45,6 +45,38 @@ for (const [view, opts] of Object.entries(VIEWS)) {
     await ctx.close();
   }
 }
+// a phone on its side: the dock is one short row with the tabs in it, the Layers drawer steps aside,
+// and with Mix open nothing underneath can take focus
+{
+  const ctx = await browser.newContext({ viewport: { width: 667, height: 375 }, hasTouch: true, isMobile: true });
+  const page = await ctx.newPage();
+  const errs = [];
+  page.on("pageerror", e => errs.push("script error: " + e.message));
+  await page.route(/gc\.zgo\.at|goatcounter/, r => r.abort());
+  try {
+    await page.goto(SITE, { waitUntil: "load", timeout: 30000 });
+    await page.waitForTimeout(1500);
+    const amb = page.locator('#wlc[open] [data-c="ambient"]');
+    if (await amb.count()) await amb.click();
+    await page.waitForTimeout(1000);
+    const d = await page.evaluate(() => ({ dock: document.querySelector(".dock").getBoundingClientRect().height, side: document.getElementById("side").getBoundingClientRect().height }));
+    if (d.dock > 70) errs.push(`the dock is ${d.dock}px tall on a 375px-high screen`);
+    if (d.side) errs.push("the Layers drawer still shows on a short screen");
+    await page.click('.rtabs [data-room="mix"]');
+    await page.waitForTimeout(400);
+    for (let i = 0; i < 60; i++) {
+      await page.keyboard.press("Tab");
+      const out = await page.evaluate(() => { const a = document.activeElement; return a === document.body || a.closest("#pro,.dock") ? "" : a.tagName + (a.id ? "#" + a.id : ""); });
+      if (out) { errs.push("with Mix open, Tab reached " + out + " underneath"); break; }
+    }
+    await page.click('.rtabs [data-room="listen"]');
+    if (await page.evaluate(() => document.querySelectorAll("[inert]").length)) errs.push("back on Listen, part of the page is still inert");
+  } catch (e) { errs.push("could not load: " + e.message); }
+  console.log(`${errs.length ? "FAIL" : "ok  "} phone on its side /`);
+  errs.forEach(e => console.log("     " + e));
+  if (errs.length) failures.push("phone on its side /");
+  await ctx.close();
+}
 await browser.close();
 if (failures.length) { console.log(`\n${failures.length} page(s) failed`); process.exit(1); }
 console.log("\nAll pages passed");

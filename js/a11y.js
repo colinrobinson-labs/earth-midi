@@ -271,24 +271,22 @@
   /* ---------- event log: lines that open a trace work from the keyboard ---------- */
   const log = $("log");
   if (log) {
-    log.setAttribute("role", "log");
     log.setAttribute("aria-live", "off");
     log.setAttribute("aria-label", "Event log, newest first");
+    // a line that opens a trace gets a real button inside it; the click still lands on the line
     const fit = () =>
       [...log.children].forEach((li) => {
-        if (li.onclick && !li.hasAttribute("tabindex")) {
-          li.tabIndex = 0;
-          li.setAttribute("role", "button");
-        }
+        if (!li.onclick || (li.firstElementChild && li.firstElementChild.tagName === "BUTTON")) return;
+        const b = document.createElement("button");
+        b.type = "button";
+        b.append(...li.childNodes);
+        li.append(b);
       });
     fit();
     new MutationObserver(fit).observe(log, { childList: true });
-    log.addEventListener("keydown", (e) => {
-      const li = e.target.closest("li");
-      if (!li || (e.key !== "Enter" && e.key !== " ")) return;
-      e.preventDefault();
-      e.stopPropagation();
-      li.click();
+    // opened from the keyboard (a click with no pointer behind it): focus follows to the trace
+    log.addEventListener("click", (e) => {
+      if (e.detail || !e.target.closest("button")) return;
       const tr = $("trace");
       if (tr) {
         tr.tabIndex = -1;
