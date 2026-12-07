@@ -2,7 +2,6 @@
 // built-in preset in the Producer must apply its sound settings and keep all three (VIEW_KEYS in js/ui.js, the same
 // keys Reset and undo leave alone). Run from the repo root with the site served at SITE.
 //   node tests/presets.mjs
-/* global CFG, DEF, S, afterCFG */
 import { chromium } from "playwright";
 const SITE = (process.env.SITE || "http://localhost:8765/").replace(/\/?$/, "/");
 const PRESET = "Seismic techno";
