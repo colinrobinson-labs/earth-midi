@@ -58,6 +58,7 @@ jobs:
           node tests/keyboard-offline.mjs
           node tests/panels.mjs
           node tests/midi-ports.mjs
+          node tests/lazy.mjs
       - name: Hostile input test (as deployed)
         run: node tests/hostile.mjs
       - name: Smoke test (as in the repo)
@@ -65,5 +66,6 @@ jobs:
           (cd _plain && python3 -m http.server 8766 >/dev/null 2>&1 &)
           sleep 1
           SITE=http://localhost:8766/ node tests/smoke.mjs
+          SITE=http://localhost:8766/ node tests/lazy.mjs
       - name: Hostile input test (as in the repo)
         run: SITE=http://localhost:8766/ node tests/hostile.mjs
