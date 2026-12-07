@@ -300,13 +300,17 @@
       t0 = performance.now(),
       meta = { kind, shape, god, start: realNow(), startPerf: t0, tmode: window.EMTitle ? EMTitle.mode : "off" };
     TPEND = null;
-    if (window.EMTitle) {
-      EMTitle.resetTold();
-      if (meta.tmode === "separate") EMTitle.capStart();
-    }
     const maxS = len || (kind === "video" ? 600 : 1200);
     if (kind === "audio" && CAP.afmt === "wav") {
-      toggleRec(false, { onDone: (blob, name) => finish(blob, meta, "wav"), maxSec: maxS });
+      toggleRec(false, {
+        onDone: (blob, name) => {
+          // the WAV writer stopped on its own (length cap, or Stop reached it first): finish the capture here,
+          // so the separate title WAV is collected before the review sheet reads it
+          if (CREC) stopCapture();
+          finish(blob, meta, "wav");
+        },
+        maxSec: maxS,
+      });
       if (!REC) {
         xs("Couldn't start the recorder");
         return;
@@ -374,6 +378,11 @@
           } catch (_) {}
         },
       };
+    }
+    // the separate title WAV starts only once the recorder has, so a failed start leaves nothing running
+    if (window.EMTitle) {
+      EMTitle.resetTold();
+      if (meta.tmode === "separate") EMTitle.capStart();
     }
     recUI(true, kind);
     CREC.iv = setInterval(() => {

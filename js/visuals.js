@@ -863,7 +863,6 @@ function spark(id, ts, vs, col, t, lo, hi) {
     g.shadowBlur = 0;
   }
 }
-const SPK = {};
 function drawSparks() {
   const t = realNow(),
     c = S.cur || {};
@@ -1392,7 +1391,6 @@ function logEv(txt, k, q, tr) {
 
 let lastFrame = 0,
   lastDraw = 0,
-  decayT = 0,
   wlcEl = null;
 // js/fx.js: at the light level the canvases redraw at ~30 fps; at every level, things scrolled out of view skip drawing
 const mapWrap = document.querySelector(".mapwrap"),

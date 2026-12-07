@@ -1183,7 +1183,7 @@ function renderLedger() {
       .sort((a, b) => b[1].n - a[1].n)
       .map(([h, v]) => {
         const k = HOSTS[h];
-        return `<li><b>${k ? k[0] : esc(h)}</b><span>${k ? k[1] : "other"}</span><em>${v.n}×</em><i class="${AI_RX.test(h) ? "bad" : "ok"}">${AI_RX.test(h) ? "AI SERVICE" : "not AI"}</i></li>`;
+        return `<li><b>${k ? k[0] : esc(h)}</b><span>${k ? k[1] : "other"}</span><em>${v.n}×</em><i class="${AI_RX.test(h) ? "bad" : "ok"}">${AI_RX.test(h) ? "AI SERVICE" : "not an AI service"}</i></li>`;
       })
       .join("");
     $("aiHits").textContent = AI_HITS;
