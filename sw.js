@@ -28,6 +28,8 @@ self.addEventListener("install", e => e.waitUntil((async () => {
   try {
     const res = await fetch(here, { cache: "reload" }), html = await res.clone().text();
     if (ok(res)) await c.put(here, res);
+    // every local src= and href= in the page. That includes the <link rel="lazy-script"> tags: the scripts the page only
+    // fetches on first use (Zeus Mode, Record, the Console; js/lazy.js) are saved here so they open offline too
     const refs = [...html.matchAll(/\b(?:src|href)="\/?((?:js|css|vendor|fonts|icons)\/[^"#]+)"/g)].map(m => m[1]);
     const more = ["css/fonts.css", "vendor/land-110m.json", "manifest.webmanifest", "icon.svg", "data/live.json"];
     await Promise.all([...new Set([...refs, ...more])].map(u => fetch(u).then(r => put(u.startsWith("data/") ? DATA : SHELL, new Request(u), r)).catch(() => {})));

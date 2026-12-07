@@ -75,7 +75,8 @@ Changing a setting from new code is always the same three steps: write to `CFG`,
 | 8 | `studio.js` | How the Producer panel looks: step grids, piano keys, chips, preset cards | core, groove |
 | 9 | `focus.js` | The globe as a microphone: what faces the camera is louder; spin gestures play the filter and delay | audio, visuals |
 | 10 | `io.js` | Export (MIDI, WAV, stems, CSV, data pack), sessions, presets, share links, credit line, the network ledger | everything above |
-| 11 | `god.js` | Zeus Mode, the "not real data" sandbox. Wraps `initAudio` and `drawMap` | audio, visuals |
+| 11 | `lazy.js` | `LAZY.load(name)`: fetches `god.js`, `record.js` or `console.js` the first time it is opened. Also Zeus Mode's door: the button, z / h / Esc, `#zeus` | audio, visuals |
+| – | `god.js` | Zeus Mode, the "not real data" sandbox. Loaded on first use, not by a tag. Wraps `initAudio` and `drawMap` when it arrives | audio, visuals, lazy |
 | 11b | `dialog.js` | `EMAsk`: the site's own confirm and prompt dialogs, instead of the browser's. Loaded after `focus.js` | nothing |
 | 12 | `reset.js` | Reset per control, card, tab or everything | `DEF`, `CFG` |
 | 12b | `arrange.js` | Arrange the Producer panel: drag cards, pin cards first, pin controls into the Pinned row. Saved per browser in `em.lay`, never in presets or links. `buildPro()` calls `ARRANGE.after()` | ui (`TABS`, `ctl`, `bindCtls`), studio |
@@ -85,14 +86,16 @@ Changing a setting from new code is always the same three steps: write to `CFG`,
 | 15 | `zones.js` | Limit a layer to part of the planet. Wraps `afterCFG` | ui, visuals |
 | 16 | `sheet.js` | The Layers drawer on phones | ui |
 | 17 | `title.js` | The playable EARTH MIDI title | audio |
-| 18 | `record.js` | Video and audio capture, the review and share sheet | audio, visuals, io |
+| 18 | `record-door.js` | Record's door: the Record buttons, the empty sheet and pill, Esc | lazy |
+| – | `record.js` | Video and audio capture, the review and share sheet. Loaded on first use. Sets `window.EMRec` | audio, visuals, io, title |
 | 19 | `welcome.js` | First-visit card: Ambient, Pulse or enter silently | ui |
 | – | `vendor/goatcounter-2.7.0.js` | The visit counter, self-hosted, `async`, cookie-free. Dropped from the apps by `sync-web.sh` | – |
 | 20 | `procta.js` | The animated Producer button | `S.hit` |
 | 21 | `beat.js` | Title and globe move with the kick | audio, title |
 | 22 | `home.js` | Home button that returns to the landing view | ui, god, zones |
 | 23 | `simple.js` | Simple view (`#simple`, `#embed`) | ui |
-| 24 | `console.js` | Console, the touch mixing desk (`#console`) | ui, reset, studio |
+| 24 | `console-door.js` | Owns `CONSOLE` (open, close, isOpen, cc, refresh) and every way in: view switch, Producer button, `#console`, "Start in", the tablet tip | lazy, studio |
+| – | `console.js` | Console, the touch mixing desk. Loaded on first use and handed to `CONSOLE` | ui, reset, studio, console-door |
 | 25 | `fold.js` | Folding-phone layouts: Book and Planet Clock. Wraps `logEv` | console, visuals |
 | 25b | `desk.js` | Producer and Export open as a sheet on tablets (701 to 899 px) and wherever `rooms.js` doesn't place them. Exposes `DESK.wants()` so `ui.js` skips scrolling | ui, fold |
 | 25c | `rooms.js` | Phone tab bar (Listen, Mix, Readings, Export) and the big-screen studio rail (Layers, Producer, Export). Moves `#pro`/`#exp` into `.side` on the rail, back out otherwise | desk, sheet, ui |
@@ -111,6 +114,8 @@ Changing a setting from new code is always the same three steps: write to `CFG`,
 **One global scope.** These are classic scripts, not modules. Two files declaring the same top-level `const` or `let` is a syntax error that silently drops the second file, and the page carries on without it. Newer files wrap themselves in `(()=>{ … })()` or a bare `{ … }` block and expose one name on `window` (`EMRec`, `FOLD`, `SIMPLE`). Do the same.
 
 **Wrapping instead of hooks.** There is no event bus. A file that needs to run after something replaces the function and calls the original: `god.js` wraps `initAudio` and `drawMap`, `zones.js` wraps `afterCFG`, `fold.js` and `extras.js` both wrap `logEv`. Wrappers stack in load order. Keep the original's return value and arguments, and wrap in a `try` so a feature can't take the engine down with it.
+
+**Three files load on first use.** `god.js`, `record.js` and `console.js` are not `<script>` tags. They are listed as `<link rel="lazy-script" data-lazy="…" href="js/…">` in the head so the deploy minifies and stamps them and `sw.js` saves them, and `lazy.js` adds a `<script src>` for one the first time it is opened. Each has a small door that loads in its old place and keeps the button, keys, `#link` and the elements other files look for at load. Until it has loaded, `window.GOD` and `window.EMRec` are undefined and `CONSOLE.isOpen` is false, so check before use as the existing callers do. Each file ends with `LAZY.done(name)`; a file that throws before that counts as not loaded.
 
 **Later files are optional to earlier ones.** `ui.js` checks `typeof RESET !== "undefined"` before using it. Follow that pattern when an engine file calls a feature file.
 

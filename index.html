@@ -34,6 +34,8 @@
 <link rel="preload" href="fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="fonts/plex-sans-latin-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/fonts.css">
 <script src="js/boot.js"></script>
+<!-- fetched by js/lazy.js the first time each is opened. Listed here so the deploy stamps them and the offline worker saves them. -->
+<link rel="lazy-script" data-lazy="zeus" href="js/god.js"><link rel="lazy-script" data-lazy="record" href="js/record.js"><link rel="lazy-script" data-lazy="console" href="js/console.js">
 <style>
 :root{
  color-scheme:dark;
@@ -874,7 +876,7 @@ html.embed .wrap{padding-top:8px}html.embed body{padding-bottom:var(--dock)}
 <script src="js/focus.js"></script>
 <script src="js/dialog.js"></script>
 <script src="js/io.js"></script>
-<script src="js/god.js"></script>
+<script src="js/lazy.js"></script>
 <script src="js/reset.js"></script>
 <script src="js/arrange.js"></script>
 <script src="js/ui.js"></script>
@@ -883,14 +885,14 @@ html.embed .wrap{padding-top:8px}html.embed body{padding-bottom:var(--dock)}
 <script src="js/zones.js"></script>
 <script src="js/sheet.js"></script>
 <script src="js/title.js"></script>
-<script src="js/record.js"></script>
+<script src="js/record-door.js"></script>
 <script src="js/welcome.js"></script>
 <script data-goatcounter="https://earthmidi.goatcounter.com/count" async src="vendor/goatcounter-2.7.0.js"></script>
 <script src="js/procta.js"></script>
 <script src="js/beat.js"></script>
 <script src="js/home.js"></script>
 <script src="js/simple.js"></script>
-<script src="js/console.js"></script>
+<script src="js/console-door.js"></script>
 <script src="js/fold.js"></script>
 <script src="js/desk.js"></script>
 <script src="js/rooms.js"></script>

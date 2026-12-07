@@ -3,6 +3,7 @@
 // What it does to the copy:
 //   - minifies each script the home page loads, in place, and marks the tags `defer` so the page paints without
 //     waiting for them (they still run in page order, before DOMContentLoaded)
+//   - minifies the scripts the page fetches on first use (the <link rel="lazy-script"> tags, see js/lazy.js) the same way
 //   - puts css/fonts.css inside the page so the first paint doesn't wait on a second stylesheet
 //   - minifies the page's own <style> block
 // The scripts stay separate files on purpose. Joining them into one changes how they run: a later file's names
@@ -26,7 +27,9 @@ try {
 
   // local scripts only: <script src="js/x.js"></script> with nothing else on the tag
   const TAG = /<script src="((?:js|vendor)\/[\w.-]+\.js)"><\/script>/g;
-  const files = [...html.matchAll(TAG)].map(m => m[1]);
+  // fetched later by js/lazy.js: <link rel="lazy-script" data-lazy="name" href="js/x.js">. No tag to mark defer, only the file to minify.
+  const LAZY = /<link rel="lazy-script" data-lazy="[\w-]+" href="(js\/[\w.-]+\.js)">/g;
+  const files = [...html.matchAll(TAG), ...html.matchAll(LAZY)].map(m => m[1]);
   if (files.length < 2) throw new Error("no script tags found");
   // scripts in the <head> (js/boot.js) have to run before the first paint, so they are minified but never deferred
   const bodyAt = html.indexOf("<body");
