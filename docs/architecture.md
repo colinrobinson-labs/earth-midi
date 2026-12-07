@@ -1,6 +1,6 @@
 # Architecture
 
-Earth MIDI is a static site: one HTML page, 27 plain scripts, no framework, no bundler, no server of its own. This is the map of the code: how a sensor reading becomes a note, what each file in `js/` owns, and the order they have to load in.
+Earth MIDI is a static site: one HTML page, 38 plain scripts in `js/` (37 on the home page, plus `support.js` for the support page), a service worker (`sw.js`), no framework, no bundler, no server of its own. This is the map of the code: how a sensor reading becomes a note, what each file in `js/` owns, and the order they have to load in.
 
 For setup, tests and deploys see the [README](../README.md).
 
@@ -60,10 +60,11 @@ Changing a setting from new code is always the same three steps: write to `CFG`,
 
 ## Load order
 
-`index.html` loads the scripts in this order, with plain `<script>` tags at the end of the body. Each one runs to completion before the next starts. Nothing enforces the order, so adding or moving a file means checking what it reaches for.
+`index.html` loads `boot.js` in the head, then the scripts below in this order with `<script>` tags at the end of the body. In the repo they are plain tags and each one runs to completion before the next starts. On the deployed site the minify step marks them `defer`, which keeps the same order. Nothing enforces the order, so adding or moving a file means checking what it reaches for.
 
 | # | File | Owns | Leans on |
 |---|---|---|---|
+| 0 | `boot.js` | Runs in the `<head>` before first paint (never deferred): picks the Simple or embed layout up front so the full layout never flashes | nothing |
 | 1 | `fx.js` | Effects tiers and frame-rate limits. Has to be first | nothing |
 | 2 | `feeds.js` | The feed list, shared with the snapshot job | nothing |
 | 3 | `core.js` | Helpers, layers, `DEF`/`CFG`, state `S`, snapshot-first fetching, one loader per feed, sun, moon and ISS maths, the replay clock | `FX`, `FEEDS` |
@@ -75,6 +76,7 @@ Changing a setting from new code is always the same three steps: write to `CFG`,
 | 9 | `focus.js` | The globe as a microphone: what faces the camera is louder; spin gestures play the filter and delay | audio, visuals |
 | 10 | `io.js` | Export (MIDI, WAV, stems, CSV, data pack), sessions, presets, share links, credit line, the network ledger | everything above |
 | 11 | `god.js` | Zeus Mode, the "not real data" sandbox. Wraps `initAudio` and `drawMap` | audio, visuals |
+| 11b | `dialog.js` | `EMAsk`: the site's own confirm and prompt dialogs, instead of the browser's. Loaded after `focus.js` | nothing |
 | 12 | `reset.js` | Reset per control, card, tab or everything | `DEF`, `CFG` |
 | 12b | `arrange.js` | Arrange the Producer panel: drag cards, pin cards first, pin controls into the Pinned row. Saved per browser in `em.lay`, never in presets or links. `buildPro()` calls `ARRANGE.after()` | ui (`TABS`, `ctl`, `bindCtls`), studio |
 | 13 | `ui.js` | Layer cards, Producer panel, `afterCFG`, the 50 ms playback loop, transport, and `boot()` | everything above |
@@ -85,7 +87,7 @@ Changing a setting from new code is always the same three steps: write to `CFG`,
 | 17 | `title.js` | The playable EARTH MIDI title | audio |
 | 18 | `record.js` | Video and audio capture, the review and share sheet | audio, visuals, io |
 | 19 | `welcome.js` | First-visit card: Ambient, Pulse or enter silently | ui |
-| – | GoatCounter | Third-party visit counter, `async`, cookie-free. Stripped out of the apps | – |
+| – | `vendor/goatcounter-2.7.0.js` | The visit counter, self-hosted, `async`, cookie-free. Dropped from the apps by `sync-web.sh` | – |
 | 20 | `procta.js` | The animated Producer button | `S.hit` |
 | 21 | `beat.js` | Title and globe move with the kick | audio, title |
 | 22 | `home.js` | Home button that returns to the landing view | ui, god, zones |
@@ -98,6 +100,9 @@ Changing a setting from new code is always the same three steps: write to `CFG`,
 | 26b | `sleep.js` | Sleep timer in View options: fades out over the last 30 seconds, then stops. Not saved | tidy, ui |
 | 27 | `extras.js` | Lock-screen controls, wake lock, "what's driving the sound" line, screen-reader announcements, action counts, story image. Wraps `logEv` | ui, visuals |
 | 27b | `keys.js` | `?` opens the keyboard shortcut card; L jumps to live, C opens the Console | ui, console |
+| 27c | `a11y.js` | Keyboard and screen-reader pass: skip link, tab arrows, mute/solo keys, timeline slider, globe keys and spoken summary. Loaded last, removes nothing | ui, console |
+| 27d | `offline.js` | Registers `sw.js` and tells it which files this visit loaded. Skipped in the Apple apps and off https/localhost | – |
+| – | `support.js` | Not on the home page: the support page contact form, which only writes an email in your own mail app | – |
 
 `boot()` is the last line of `ui.js`. Everything from `audition.js` down runs after the page is already built and attaches itself to what exists. That is why the files up to `ui.js` are the engine and the files after it are features.
 
@@ -151,12 +156,17 @@ Nothing is stored on a server. Settings live in `localStorage`:
 
 | Workflow | Does |
 |---|---|
-| `pages.yml` | Builds `_site/`, stamps cache keys, fetches the snapshot, deploys. Runs on push to `main`, on demand, on its own schedule, and whenever the keeper starts it |
+| `pages.yml` | Builds `_site/`, minifies the home page, stamps cache keys, fetches the snapshot, deploys. Runs on push to `main`, on demand, on its own schedule, and whenever the keeper starts it |
 | `keeper.yml` | Starts `pages.yml` every 10 minutes and opens or closes the "Live data stopped updating" issue using `scripts/health.mjs` |
-| `site-check.yml` | Syntax check, WeatherKit test, smoke test on every pull request |
+| `tests.yml` | No browser: `node --test "tests/*.test.mjs"` (note table, snapshot job, health report, MIDI file, workflows), ESLint, and Prettier `--check` |
+| `site-check.yml` | `node --check` over `js/`, `sw.js`, `scripts/` and `tests/`; the WeatherKit test; then builds the site like the deploy (minified) and runs the smoke, keyboard-offline, panels, MIDI-ports and hostile-input tests on it. Smoke and hostile run again on the unminified copy the apps bundle |
 | `apple.yml` | Compiles the three Apple apps unsigned |
 | `tv-screens.yml` | Apple TV simulator screenshots |
 | `weatherkit-check.yml` | Manual end-to-end test of the WeatherKit key. Publishes nothing |
+
+**Deploy build.** `pages.yml` copies the repo to `_site/`, runs `scripts/minify.mjs` (esbuild, pinned in `scripts/package-lock.json`: minifies each script, rewrites the body script tags to `defer`, inlines `css/fonts.css` and minifies the page's style block), then `scripts/stamp.mjs`. If minifying fails the page ships as the repo has it. The scripts stay separate files on purpose; joining them changes how earlier files see later names.
+
+**Service worker.** `sw.js` caches the page shell (the files `index.html` references, the map outline, the manifest and the last `data/live.json`) so the installed web app opens offline with the last known data. Bump `V` in it to drop every cache. Videos and the `press/` and `tv/` folders are never cached.
 
 **Apple apps** (`apps/apple/`)
 
