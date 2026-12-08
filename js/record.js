@@ -4,7 +4,9 @@
    and records it with the master audio through MediaRecorder (MP4 where the browser can, WebM otherwise).
    Audio: lossless WAV (the existing writer in io.js) or a small M4A/WebM.
    Then a review sheet: play it back, share the file, save it, copy the caption or a settings link.
-   Nothing leaves the browser unless you share it. */
+   Nothing leaves the browser unless you share it.
+   Loaded the first time Record is pressed (js/lazy.js). js/record-door.js is on the page from the start: it holds
+   the empty sheet and pill this file fills in, and answers the Record buttons until this file takes them over. */
 "use strict";
 {
   // block scope: nothing here leaks into the shared global namespace except window.EMRec
@@ -12,6 +14,11 @@
   try {
     Object.assign(CAP, JSON.parse(localStorage.getItem("em.cap") || "{}"));
   } catch (_) {}
+  // a damaged saved value falls back to the default instead of recording forever or picking a missing option
+  if (![0, 15, 30, 60].includes(CAP.len)) CAP.len = 30;
+  if (!["video", "audio"].includes(CAP.kind)) CAP.kind = "video";
+  if (typeof CAP.afmt !== "string") CAP.afmt = "wav";
+  if (typeof CAP.shape !== "string") CAP.shape = IS_MOBILE ? "vertical" : "square";
   const capSave = () => {
     try {
       localStorage.setItem("em.cap", JSON.stringify(CAP));
@@ -58,10 +65,8 @@
       '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 108-8 8.5 8.5 0 00-6 2.5L4 8.5"/><path d="M4 3.5v5h5"/></svg>',
   };
   function buildSheet() {
-    const el = document.createElement("div");
-    el.id = "recSheet";
-    el.className = "rsheet";
-    el.hidden = true;
+    // #recSheet and #recPill are already in the page, empty and hidden (js/record-door.js)
+    const el = $("recSheet");
     el.setAttribute("role", "dialog");
     el.setAttribute("aria-modal", "true");
     el.setAttribute("aria-labelledby", "rsTitle");
@@ -99,14 +104,8 @@
     <button class="rs-again" id="rsAgain">${ICON.again}<span>Record another</span></button>
     <p class="rs-note" id="rsNote2"></p>
   </div></div>`;
-    document.body.appendChild(el);
-    const pill = document.createElement("div");
-    pill.id = "recPill";
-    pill.className = "rpill";
-    pill.hidden = true;
-    pill.setAttribute("role", "status");
+    const pill = $("recPill");
     pill.innerHTML = `<i class="rp-dot"></i><span class="rp-k" id="rpK">VIDEO</span><b id="rpT">0:00</b><span class="rp-of" id="rpOf"></span><span class="rp-tt" id="rpTT"></span><button id="rpStop" aria-label="Stop recording"><i></i>Stop</button><span class="rp-bar"><span id="rpBar"></span></span>`;
-    document.body.appendChild(pill);
     el.addEventListener("click", (e) => {
       if (e.target.closest("[data-close]")) closeSheet();
       const k = e.target.closest("[data-kind]");
@@ -127,9 +126,6 @@
         capSave();
         syncSheet();
       }
-    });
-    addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && !el.hidden) closeSheet();
     });
     $("rsGo").onclick = startCapture;
     $("rpStop").onclick = stopCapture;
@@ -295,13 +291,17 @@
       t0 = performance.now(),
       meta = { kind, shape, god, start: realNow(), startPerf: t0, tmode: window.EMTitle ? EMTitle.mode : "off" };
     TPEND = null;
-    if (window.EMTitle) {
-      EMTitle.resetTold();
-      if (meta.tmode === "separate") EMTitle.capStart();
-    }
     const maxS = len || (kind === "video" ? 600 : 1200);
     if (kind === "audio" && CAP.afmt === "wav") {
-      toggleRec(false, { onDone: (blob, name) => finish(blob, meta, "wav"), maxSec: maxS });
+      toggleRec(false, {
+        onDone: (blob, name) => {
+          // the WAV writer stopped on its own (length cap, or Stop reached it first): finish the capture here,
+          // so the separate title WAV is collected before the review sheet reads it
+          if (CREC) stopCapture();
+          finish(blob, meta, "wav");
+        },
+        maxSec: maxS,
+      });
       if (!REC) {
         xs("Couldn't start the recorder");
         return;
@@ -369,6 +369,11 @@
           } catch (_) {}
         },
       };
+    }
+    // the separate title WAV starts only once the recorder has, so a failed start leaves nothing running
+    if (window.EMTitle) {
+      EMTitle.resetTold();
+      if (meta.tmode === "separate") EMTitle.capStart();
     }
     recUI(true, kind);
     CREC.iv = setInterval(() => {
@@ -763,13 +768,10 @@
   /* ---------------- wire up ---------------- */
   (function initRecord() {
     buildSheet();
-    $("bRecord").onclick = () => openSheet(); // the button is in index.html, so the bar doesn't jump when this file loads
+    // these take over from js/record-door.js, which presses the button again once this file has loaded
+    $("bRecord").onclick = () => openSheet();
     const m = $("mRec");
-    if (m) {
-      m.innerHTML = "<b>●</b>Record";
-      m.setAttribute("aria-label", "Record video or audio");
-      m.onclick = () => openSheet();
-    }
+    if (m) m.onclick = () => openSheet();
     // Export panel shortcuts open the sheet pre-set
     const av = $("bVid"),
       aa = $("bAac");
@@ -783,14 +785,10 @@
     new MutationObserver(() => {
       if (!$("recSheet").hidden && !$("recSheet").querySelector(".rs-setup").hidden) syncSheet();
     }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
-    document.fonts &&
-      document.fonts.load &&
-      ["800 40px Archivo", "500 20px 'IBM Plex Mono'", "500 20px 'IBM Plex Sans'"].forEach((f) =>
-        document.fonts.load(f).catch(() => {}),
-      );
   })();
   window.EMRec = {
     open: openSheet,
+    close: closeSheet, // Esc, from js/record-door.js
     stop: stopCapture,
     get capturing() {
       return !!CREC;
@@ -803,4 +801,5 @@
     VID_MIMES,
     AUD_MIMES,
   };
+  LAZY.done("record");
 }

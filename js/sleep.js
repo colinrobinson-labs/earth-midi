@@ -47,9 +47,10 @@
   }
   function step() {
     const r = (end - Date.now()) / 1000;
-    if (r <= FADE && !fading && S.on && A) {
+    if (r <= FADE && S.on && A) {
       fading = true;
-      // reach silence just as the timer ends: three time constants is about 95% of the way down
+      // reach silence just as the timer ends: three time constants is about 95% of the way down. Set again every
+      // second, so touching the volume during the last stretch doesn't cancel the fade into a hard stop
       A.out.gain.setTargetAtTime(0, A.ctx.currentTime, Math.max(1, r) / 3);
     }
     if (r <= 0) {
@@ -58,8 +59,10 @@
       fading = false;
       row.querySelectorAll("[data-slp]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.slp === "0")));
       // Play sets the volume back when it starts again
-      if (S.on) startStop();
-      xs("Sleep timer: stopped");
+      if (S.on) {
+        startStop();
+        xs("Sleep timer: stopped");
+      } else xs("Sleep timer ended");
     }
     sync();
   }

@@ -1,7 +1,8 @@
 /* Earth MIDI · ZEUS MODE sandbox (internal name: god).
    A separate "what if" mode. Nothing in here is real data: you are the weather.
    Gestures on the globe drive their own synths and MIDI, recorded as takes you can replay and export.
-   Self-contained: wraps initAudio + drawMap, injects its own UI and CSS. Sandbox audio enters the master
+   Loaded the first time Zeus Mode is opened (js/lazy.js keeps the button, the z / h keys and #zeus on the page
+   and calls GOD.set). Wraps initAudio + drawMap, fills in its own UI and adds its CSS. Sandbox audio enters the master
    chain at A.hp (after A.sum), so it is heard, metered and recorded; live layers fade via A.sum.gain. */
 "use strict";
 (() => {
@@ -1587,12 +1588,8 @@
   }
 
   /* ================= UI ================= */
+  // the button's own look is in js/lazy.js, which made this <style>; everything else Zeus Mode needs goes after it
   const css = `
-.godbtn{position:relative;display:inline-flex;align-items:center;gap:6px;font:600 12px var(--body);padding:0 12px;height:32px;border-radius:8px;color:#ffd56a;background:rgba(26,18,2,.82);border:1px solid rgba(255,200,61,.55);box-shadow:0 0 14px rgba(255,190,40,.18);white-space:nowrap}
-.godbtn .ic{width:14px;height:14px;fill:currentColor;stroke:none}.godbtn[aria-pressed="true"] .ic{fill:none;stroke:currentColor}
-.godbtn::after{content:"";position:absolute;inset:-1px;border-radius:inherit;box-shadow:0 0 30px 4px rgba(255,200,60,.8);opacity:0;animation:gpulse 2.6s ease-in-out infinite;pointer-events:none}
-.godbtn:hover{border-color:#ffd56a;background:rgba(40,28,4,.9)}
-@keyframes gpulse{50%{opacity:.45}}
 body.god .godbtn{background:rgba(20,12,0,.85);color:#ffc83d}body.god .godbtn::after{animation:none}
 #godTicker{position:absolute;left:0;right:0;top:0;height:24px;overflow:hidden;z-index:4;pointer-events:none;background:#1a1200;opacity:0;transform:translateY(-100%);transition:transform .5s cubic-bezier(.2,1.4,.4,1),opacity .4s;border-bottom:1px solid #ffc83d}
 #godTicker div{display:flex;width:max-content;animation:gtick 22s linear infinite}
@@ -1600,7 +1597,6 @@ body.god .godbtn{background:rgba(20,12,0,.85);color:#ffc83d}body.god .godbtn::af
 #godTicker span:nth-child(even){color:#1a1200;background:#ffc83d}
 @keyframes gtick{to{transform:translateX(-50%)}}
 body.god #godTicker{opacity:1;transform:none}
-.hud2{transition:top .4s}
 body.god .hud2{top:34px}
 body.god .stage{border-color:#ffc83d;box-shadow:0 0 0 1px #ffc83d,0 0 50px rgba(255,190,40,.4)}
 body.god-drag{-webkit-user-select:none;user-select:none}
@@ -1611,7 +1607,6 @@ body.god #wxl,body.god #motionLbl{display:none}
 /* real-data areas step back in Zeus Mode, but their text stays readable */
 body.god #tl{opacity:.3}body.god .tlh>span{opacity:.6}
 body.god .grid,body.god .row2,body.god #trace,body.god .zero{opacity:.8;filter:saturate(.35)}
-.grid,.row2,#trace,.zero{transition:opacity .6s}
 body.god h1 .L{background-image:linear-gradient(100deg,#fff6cf,#ffc83d 25%,#a86a00 50%,#ffe28a 75%,#fff6cf);filter:drop-shadow(0 0 calc(10px + var(--glow)*30px) rgba(255,190,40,.75))}
 body.god::before{background:radial-gradient(60% 40% at 50% 0%,rgba(255,190,40,.2),transparent 70%),radial-gradient(40% 40% at 50% 60%,rgba(255,170,30,.07),transparent 70%)!important}
 #godFrame{position:fixed;inset:0;pointer-events:none;z-index:70;opacity:0;transition:opacity .7s;box-shadow:inset 0 0 0 3px #ffc83d,inset 0 0 140px rgba(255,170,20,.25);will-change:opacity}
@@ -1636,10 +1631,8 @@ body.god #godFrame{opacity:1}
 .gp-mix input{accent-color:#ffc83d;width:120px}
 #gStat{font:11.5px var(--mono);color:#ffc83d;margin-top:8px;min-height:18px}
 @media (max-width:700px){body.god .hud2{display:none}.gp-h span{display:none}.gp-h b{font-size:15px}.gp-h button{margin-left:auto;padding:7px 10px;font-size:12px}#godPanel{padding:10px}.gp-tools{display:grid;grid-template-columns:repeat(4,1fr)}.gp-tools button{padding:8px 4px;font-size:11.5px}.gp-row{display:grid;grid-template-columns:1fr 1fr}.gp-row button,.gp-row .btnlike{justify-content:center}.gp-mix{grid-column:1/-1;margin:4px 0 0}.gp-mix input{flex:1}.gp-h button{margin-left:0}}
-@media (prefers-reduced-motion:reduce){.godbtn::after,#godTicker div,#godFrame::after{animation:none}}`;
-  const st = document.createElement("style");
-  st.textContent = css;
-  document.head.appendChild(st);
+@media (prefers-reduced-motion:reduce){#godTicker div,#godFrame::after{animation:none}}`;
+  $("godCss").textContent += css;
   const TOOLS = [
     ["auto", "⚡ Auto"],
     ["quake", "◉ Quake"],
@@ -1662,33 +1655,19 @@ body.god #godFrame{opacity:1}
     tide: "<b>Drag the moon</b> anywhere. Closer to the planet means stronger tides and a louder, brighter drone. Its angle sets the drone note.",
     spin: "<b>Drag anywhere to turn the planet</b>, pinch or scroll to zoom. Your storms ride along with it. In any tool, two fingers (phone) or right-drag / Shift+drag (mouse) also turns it.",
   };
-  const ticker = document.createElement("div");
-  ticker.id = "godTicker";
-  ticker.setAttribute("aria-hidden", "true");
+  // the ticker, frame, button and panel are already in the page, empty (js/lazy.js), so they keep their places
+  const ticker = $("godTicker");
   ticker.innerHTML = `<div>${Array(12).fill("<span>⚡ ZEUS MODE</span><span>SANDBOX · NOT REAL DATA</span>").join("")}</div>`;
-  wrap.appendChild(ticker);
-  const frameEl = document.createElement("div");
-  frameEl.id = "godFrame";
-  frameEl.setAttribute("aria-hidden", "true");
-  document.body.appendChild(frameEl);
-  const btn = document.createElement("button");
-  btn.className = "godbtn";
-  btn.id = "godBtn";
-  btn.setAttribute("aria-pressed", "false");
-  btn.title = "Zeus Mode sandbox (z)";
-  btn.innerHTML =
-    '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3L5 13.5h6L10 21l8-10.5h-6z"/></svg>Zeus Mode';
-  (wrap.querySelector(".hud2") || wrap).appendChild(btn);
-  const panel = document.createElement("div");
-  panel.id = "godPanel";
-  panel.hidden = true;
+  ticker.hidden = false;
+  $("godFrame").hidden = false;
+  const btn = $("godBtn");
+  const panel = $("godPanel");
   panel.innerHTML = `<div class="gp-h"><b>⚡ ZEUS MODE</b><span>Sandbox · not real data</span><button id="gExit">Back to real Earth</button></div>
 <div class="gp-tools" role="toolbar" aria-label="Sandbox tools">${TOOLS.map(([k, l]) => `<button data-tool="${k}" aria-pressed="${k === "auto"}">${l}</button>`).join("")}</div>
 <p class="gp-hint" id="gHint"></p>
 <div class="gp-row"><button id="gRec">● Record take</button><button id="gPlay">▶ Replay take</button><button id="gMid">⬇ Take MIDI</button><button id="gJson">⬇ Take file</button><label class="btnlike">📂 Load take<input type="file" id="gLoad" accept=".json,application/json" hidden></label><button id="gCalm">✦ Calm the planet</button>
 <label class="gp-mix">Real Earth underneath <input type="range" id="gMix" min="0" max="1" step=".05" value="0" aria-label="Real Earth level under the sandbox"></label></div>
 <div id="gStat" role="status"></div>`;
-  wrap.parentNode.insertBefore(panel, wrap.nextSibling);
   const g$ = (id) => panel.querySelector("#" + id);
   function msg(t) {
     const s = g$("gStat");
@@ -1732,10 +1711,6 @@ body.god #godFrame{opacity:1}
     G.mix = +e.target.value;
     setMix();
   };
-  btn.addEventListener("click", (e) => {
-    e.stopPropagation();
-    setGod(!G.on);
-  });
   setTool("auto");
   syncBtns();
   setInterval(() => {
@@ -1802,15 +1777,7 @@ body.god #godFrame{opacity:1}
     }
     setMix();
   }
+  // the button, the z / h / Esc keys and #zeus all come through here from js/lazy.js
   G.set = setGod;
-  addEventListener("keydown", (e) => {
-    if (e.target.matches && e.target.matches("input,select,textarea")) return;
-    if ((e.key === "z" || e.key === "h") && !e.metaKey && !e.ctrlKey && !e.altKey && !e.repeat) setGod(!G.on);
-    else if (e.key === "Escape" && G.on) setGod(false);
-  });
-  if (location.hash === "#god")
-    try {
-      history.replaceState(null, "", "#zeus");
-    } catch (_) {}
-  if (location.hash === "#zeus" || location.hash === "#god") setTimeout(() => setGod(true), 300);
+  LAZY.done("zeus");
 })();

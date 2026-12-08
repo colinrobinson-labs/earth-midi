@@ -3,12 +3,16 @@
    the Pulse groove and the Master section, side by side. Every fader follows its own finger, so you can ride several
    at once on an iPad. Faders write the same settings the Producer panel does (same CFG keys, same afterCFG path),
    so presets, sharing, saving and MIDI learn all keep working. The layout (section order, hidden sections, hidden
-   or reordered channels, fader size) is saved in this browser. */
+   or reordered channels, fader size) is saved in this browser.
+   Loaded the first time the Console is opened (js/lazy.js). js/console-door.js is on the page from the start and
+   owns the name CONSOLE, the ways in (view switch, Producer button, #console, the C key, "Start in"), the tablet
+   suggestion and the few styles the page uses before this file arrives. This file hands itself to that door. */
 "use strict";
-const CONSOLE = (() => {
+(() => {
+  const DOOR = CONSOLE.door,
+    { startIn, setStart } = DOOR;
   const LS = "em5.console",
-    SEEN = "em5.console.seen",
-    START = "em5.view";
+    SEEN = "em5.console.seen";
   const SECS = {
     ch: { n: "Channels", s: "level · send · mute · solo", c: "var(--o)", i: "mixer" },
     sound: { n: "Sound", s: "key · scale · harmony", c: "var(--c)", i: "note" },
@@ -96,6 +100,8 @@ const CONSOLE = (() => {
   ];
   const SIZE = { compact: [120, 110], roomy: [380, 210] };
 
+  // three pieces of this sheet are needed before the Console is ever opened and live in js/console-door.js;
+  // they are set back in at their own places here so the order of the rules never changes
   const css = `
 html.cns-on,html.cns-on body{overflow:hidden!important;overscroll-behavior:none}
 .cns{container-type:inline-size;position:fixed;inset:0;z-index:78;display:flex;flex-direction:column;background:radial-gradient(120% 60% at 50% -10%,#0d1620,var(--bg) 60%);color:var(--fg);
@@ -118,7 +124,7 @@ html.cns-on,html.cns-on body{overflow:hidden!important;overscroll-behavior:none}
 .cns-seg button{height:42px;padding:0 13px;border:0;border-radius:0;background:var(--sf1);color:var(--mute);font:500 13px var(--body)}
 .cns-seg button[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
 .cns-rd{display:flex;gap:6px;align-items:center;min-width:0;overflow:hidden;font:600 11px var(--mono)}
-.cns-rd span{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line2);border-radius:999px;padding:5px 10px;background:var(--sf1);white-space:nowrap}
+.cns-rd span{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line2);border-radius:999px;padding:5px 10px;background:var(--sf1);white-space:nowrap;flex:none}
 .cns-rd b{font-variant-numeric:tabular-nums;min-width:4ch;text-align:right;color:var(--q)}
 .cns-sp{flex:1}
 .cns-tb{height:42px;display:inline-flex;align-items:center;gap:7px;padding:0 12px;border-radius:8px;background:var(--sf1);color:var(--fg);border:1px solid var(--line2);font:500 13px var(--body);flex:none}
@@ -197,10 +203,7 @@ html.cns-on,html.cns-on body{overflow:hidden!important;overscroll-behavior:none}
 .cg{margin:8px 0 0}
 .cg>label,.cg>.lb{display:flex;justify-content:space-between;gap:8px;font:600 10px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:0 0 5px}
 .cg>.lb output{color:var(--ac);text-transform:none;letter-spacing:0;font-variant-numeric:tabular-nums}
-.chips{display:flex;flex-wrap:wrap;gap:5px}
-.chips.scroll{flex-wrap:nowrap;overflow-x:auto;padding-bottom:3px;-webkit-overflow-scrolling:touch}
-.chips button{min-height:38px;padding:0 11px;border-radius:8px;background:var(--sf2);color:var(--mute);border:1px solid var(--line2);font:500 12px var(--body);white-space:nowrap;flex:none}
-.chips button[aria-pressed="true"]{color:var(--bg);background:var(--fc,var(--ac));border-color:var(--fc,var(--ac));box-shadow:0 0 14px color-mix(in srgb,var(--fc,var(--ac)) 40%,transparent)}
+${DOOR.css.chips}
 .chips.gen button{border-color:color-mix(in srgb,var(--fc) 35%,var(--line2));color:color-mix(in srgb,var(--fc) 55%,var(--fg))}
 .chips.gen button[aria-pressed="true"]{color:var(--bg)}
 .cpiano{position:relative;display:grid;grid-template-columns:repeat(7,1fr);height:76px}
@@ -226,7 +229,7 @@ html.cns-on,html.cns-on body{overflow:hidden!important;overscroll-behavior:none}
 .pbig .grd{min-width:0;padding:6px 8px;border-radius:8px;background:var(--sf1);border:1px solid var(--line)}
 .pbig .grd svg{display:block;width:100%;height:auto}
 .pbig .grd .gn{display:flex;justify-content:space-between;font:10px var(--mono);color:var(--mute);margin-top:3px}
-.cx.pulse.dim .pbody{opacity:.55}
+.cx.pulse.dim .pbody .cf,.cx.pulse.dim .grd svg{opacity:.55}
 .pnote{font:11px var(--mono);color:var(--mute);margin:4px 0 0}
 .cx-h .pgo{margin-left:auto;height:30px;padding:0 10px;border-radius:9px;background:var(--q);color:var(--bg);border:0;font:700 11px var(--mono);letter-spacing:0;text-transform:none}
 .cns.edit .cx-h .pgo{display:none}
@@ -244,31 +247,7 @@ html.cns-on,html.cns-on body{overflow:hidden!important;overscroll-behavior:none}
 .mf .moon[aria-pressed="true"]{background:#d9dce6;color:var(--bg);border-color:#d9dce6}
 .mrow{display:flex;gap:10px 16px;flex-wrap:wrap}
 .mrow .cg{flex:1 1 170px;min-width:0}
-/* entry points */
-/* view switch: Globe | Console, in the bar and in the console's own top bar */
-.vsw{display:inline-flex;border:1px solid var(--line2);border-radius:8px;overflow:hidden;flex:none;background:var(--sf2)}
-.vsw button{height:44px;display:inline-flex;align-items:center;gap:6px;padding:0 10px;border:0;border-radius:0;background:transparent;color:var(--mute);font:500 12px var(--body);position:relative;touch-action:manipulation}
-.vsw button+button{border-left:1px solid var(--line2)}
-.vsw button:hover{color:var(--fg)}
-.vsw button[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
-.vsw button[aria-pressed="true"] .ic circle{fill:var(--fg)}
-.vsw .ic,.vsw .sic{width:17px;height:17px}
-.vsw.nudge button[data-vw="console"]::after{content:"";position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:50%;background:var(--k);box-shadow:0 0 10px var(--k);animation:bl 1.2s infinite}
-.cns-top .vsw button{height:42px}
-/* one-time tablet suggestion */
-.vtip{position:fixed;left:50%;bottom:calc(18px + var(--dock,0px) + env(safe-area-inset-bottom,0px));z-index:77;width:min(560px,calc(100vw - 24px));transform:translateX(-50%);display:grid;grid-template-columns:44px 1fr;gap:4px 14px;align-items:center;padding:14px 14px 14px 16px;border-radius:var(--r3);
- background:linear-gradient(160deg,color-mix(in srgb,var(--k) 12%,var(--sf2)),var(--sf1) 70%);border:1px solid color-mix(in srgb,var(--k) 40%,var(--line2));box-shadow:0 20px 60px rgba(0,0,0,.6),0 0 30px color-mix(in srgb,var(--k) 15%,transparent);animation:vtIn .45s cubic-bezier(.2,.8,.2,1)}
-@keyframes vtIn{from{opacity:0;transform:translate(-50%,16px)}}
-.vtip .gi{--ac:var(--k);width:44px;height:44px;border-radius:8px;grid-row:1/3}.vtip .gi .sic{width:24px;height:24px}
-.vtip b{font:700 15px var(--disp);color:var(--fg)}
-.vtip p{margin:0;font:12.5px/1.45 var(--body);color:var(--mute)}
-.vtip .va{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
-.vtip .va button{height:42px;padding:0 14px;border-radius:8px;font:500 12px var(--body);background:var(--sf2);color:var(--fg);border:1px solid var(--line2);touch-action:manipulation}
-.vtip .va .pri{background:var(--k);color:var(--bg);border-color:var(--k)}
-.vtip .va .nn{margin-left:auto;color:var(--mute)}
-.pro h2 .cns-go{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 12px;border-radius:8px;font:600 12px var(--mono);letter-spacing:0;text-transform:none;background:var(--sf1);border:1px solid color-mix(in srgb,var(--k) 45%,var(--line2));color:var(--fg)}
-.pro h2 .cns-go:hover{border-color:var(--k)}
-.pro h2 .cns-go .sic{width:16px;height:16px;color:var(--k)}
+${DOOR.css.entry}
 /* tight: when the desk would overflow, chip rows scroll sideways and everything packs closer so the faders keep their throw */
 .cns.tight .cx{padding:8px 10px 10px}.cns.tight .cx-h{margin-bottom:4px}
 .cns.tight .cg{margin-top:5px}.cns.tight .cg>.lb{margin-bottom:3px}
@@ -284,7 +263,7 @@ html.cns-on,html.cns-on body{overflow:hidden!important;overscroll-behavior:none}
 @container (max-width:900px){.cs{flex-basis:54px;min-width:54px;padding-left:4px;padding-right:4px}.cs-ms{grid-template-columns:1fr}.cs-ms button,.cns.tight .cs-ms button{height:36px}.cs-h b{font-size:9.5px}}
 @container (max-width:820px){.cns-top h2 small,.cns-rd .rk{display:none}.cns-tb .lbl{display:none}.cns-tb{width:44px;padding:0;justify-content:center}}
 @container (max-width:560px){.cns-top{flex-wrap:wrap}.cns-rd{order:9;flex-basis:100%}.cns-top h2{display:none}.cs{flex-basis:58px;min-width:58px}}
-@media (prefers-reduced-motion:reduce){.cns,.vsw.nudge button::after,.vtip{animation:none}}
+${DOOR.css.calm}
 /* clean pass (Nov 6): no micro-captions; colour on the channel strips only */
 .cns .cs-ic,.cns .cx-h .gi,.cns-top h2 small,.cns .cs-snd small,.cns .cx-h small{display:none}
 .cns .cx-h{font:700 14px var(--disp);letter-spacing:0;text-transform:none}
@@ -295,10 +274,15 @@ html.cns-on,html.cns-on body{overflow:hidden!important;overscroll-behavior:none}
 .cns .cx-h .pgo{background:transparent;color:var(--fg);border:1px solid var(--line2)}
 .cns .chips:not(.gen) button[aria-pressed="true"],.cns .cns-tray button[aria-pressed="true"]{background:var(--fg);border-color:var(--fg);color:var(--bg);box-shadow:none}
 .cns .cns-tb[aria-pressed="true"]{border-color:var(--fg);color:var(--fg);background:var(--sf2)}
+/* tablet portrait: strip names stay on one line, and the title makes room for the readouts (the view switch already says Console) */
+@container (max-width:900px){.cns .cs-h b{font-size:10.5px;letter-spacing:-.01em;white-space:nowrap;word-break:normal}}
+@container (max-width:820px){.cns-top h2{display:none}}
+/* Windows High Contrast (forced colours) */
+@media (forced-colors:active){.cns{background:Canvas}.cns-play,.cns-play i{forced-color-adjust:none}.cns-play,.cns-play.on{background:ButtonFace;color:ButtonText;border:1px solid ButtonText;box-shadow:none}
+ .cf-tr::before{forced-color-adjust:none;background:ButtonText!important;box-shadow:none!important}
+ .cpiano button[aria-pressed="true"]{background:Highlight!important;color:HighlightText!important;box-shadow:none}}
 `;
-  const st = document.createElement("style");
-  st.textContent = css;
-  document.head.appendChild(st);
+  DOOR.style.textContent = css;
 
   /* ---------- layout, saved per browser ---------- */
   let L = load();
@@ -977,7 +961,7 @@ html.cns-on,html.cns-on body{overflow:hidden!important;overscroll-behavior:none}
       localStorage.setItem(SEEN, "1");
     } catch (_) {}
     syncSw();
-    tipHide();
+    DOOR.tipHide();
     try {
       if (location.hash !== "#console") history.replaceState(null, "", "#console");
     } catch (_) {}
@@ -997,18 +981,6 @@ html.cns-on,html.cns-on body{overflow:hidden!important;overscroll-behavior:none}
     const v = $("viewSw");
     if (v && open_) v.classList.remove("nudge");
   }
-  function startIn() {
-    try {
-      return localStorage.getItem(START) === "console" ? "console" : "globe";
-    } catch (_) {
-      return "globe";
-    }
-  }
-  function setStart(v) {
-    try {
-      localStorage.setItem(START, v);
-    } catch (_) {}
-  }
   function close() {
     if (!root || root.hidden) return;
     open_ = false;
@@ -1026,7 +998,9 @@ html.cns-on,html.cns-on body{overflow:hidden!important;overscroll-behavior:none}
       if (p && !p.hidden && typeof buildPro === "function") buildPro();
     }
   }
-  addEventListener("keydown", (e) => {
+  // Esc, resize and every way in (view switch, Producer button, #console, "Start in") are wired in
+  // js/console-door.js, which calls key() and resize() below
+  function key(e) {
     if (
       e.key === "Escape" &&
       open_ &&
@@ -1036,96 +1010,19 @@ html.cns-on,html.cns-on body{overflow:hidden!important;overscroll-behavior:none}
       e.preventDefault();
       close();
     }
-  });
-  addEventListener("resize", () => {
+  }
+  function resize() {
     if (open_) {
       clearTimeout(fit._t);
       fit._t = setTimeout(fit, 120);
     }
-  });
-  addEventListener("hashchange", () => {
-    if (location.hash === "#console") open();
-  });
+  }
 
-  /* entry points: the Globe | Console switch in the bar, a Console button in the Producer header, #console,
-   "Start in: Console" (saved per browser), and a one-time suggestion on tablet-size touch screens. Never switches on its own. */
-  document.querySelectorAll("#viewSw button").forEach(
-    (b) =>
-      (b.onclick = () => {
-        if (b.dataset.vw === "console") return open();
-        close();
-        if (window.SIMPLE) SIMPLE.set(b.dataset.vw === "simple");
-      }),
-  );
-  const ph = document.querySelector("#pro h2");
-  if (ph) {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.className = "cns-go";
-    b.innerHTML = `${ic("mixer")}Console`;
-    b.title = "Open the full-screen mixing console";
-    b.onclick = open;
-    ph.insertBefore(b, $("pstat"));
-  }
-  const ipadOS = /Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1;
-  const tablet =
-    (matchMedia("(pointer:coarse)").matches || ipadOS) &&
-    Math.max(innerWidth, innerHeight) >= 900 &&
-    Math.min(innerWidth, innerHeight) >= 600;
-  let seen = false;
-  try {
-    seen = !!localStorage.getItem(SEEN);
-  } catch (_) {}
-  let tip = null;
-  function tipHide() {
-    if (tip) {
-      tip.remove();
-      tip = null;
-    }
-    try {
-      localStorage.setItem(SEEN, "1");
-    } catch (_) {}
-  }
-  function tipShow() {
-    if (tip || open_ || seen) return;
-    tip = document.createElement("div");
-    tip.className = "vtip";
-    tip.setAttribute("role", "dialog");
-    tip.setAttribute("aria-label", "Try the Console");
-    tip.innerHTML = `<span class="gi">${ic("mixer")}</span><b>Tablet screen detected</b><p>Console puts all 13 layer faders, Sound, Pulse and Master on one screen, built for fingers. Switch back with <b style="font:inherit;color:var(--fg)">Globe</b>.</p>
-   <div class="va"><button type="button" class="pri" data-t="try">Try Console</button><button type="button" data-t="always">Always start in Console</button><button type="button" class="nn" data-t="no">Not now</button></div>`;
-    tip.onclick = (e) => {
-      const b = e.target.closest("[data-t]");
-      if (!b) return;
-      const t = b.dataset.t;
-      tipHide();
-      if (t === "always") setStart("console");
-      if (t !== "no") open();
-      else xs("Console is always one tap away: Globe | Console, top right");
-    };
-    document.body.appendChild(tip);
-  }
-  const vs = $("viewSw");
-  if (vs && tablet && !seen) vs.classList.add("nudge");
-  if (tablet && !seen && !location.hash) {
-    const wait = () => {
-      if (open_ || seen) return;
-      if (document.querySelector("dialog[open]")) {
-        setTimeout(wait, 800);
-        return;
-      }
-      setTimeout(() => {
-        if (!document.querySelector("dialog[open]")) tipShow();
-        else wait();
-      }, 1600);
-    };
-    setTimeout(wait, 1200);
-  }
-  if (location.hash === "#console" || (!location.hash && startIn() === "console")) setTimeout(open, 350);
-
-  return {
+  CONSOLE.ready({
     open,
     close,
+    key,
+    resize,
     cc,
     // after an undo or redo: redraw the faders from the settings as they are now
     refresh() {
@@ -1136,5 +1033,6 @@ html.cns-on,html.cns-on body{overflow:hidden!important;overscroll-behavior:none}
     get isOpen() {
       return open_;
     },
-  };
+  });
+  LAZY.done("console");
 })();

@@ -1769,6 +1769,7 @@ let LEARN = { armed: null, on: false, map: {} };
 try {
   LEARN.map = JSON.parse(localStorage.getItem("em5.learn") || "{}");
 } catch (_) {}
+if (!isObj(LEARN.map)) LEARN.map = {}; // a damaged saved value would make every incoming knob message throw
 function saveLearn() {
   try {
     localStorage.setItem("em5.learn", JSON.stringify(LEARN.map));

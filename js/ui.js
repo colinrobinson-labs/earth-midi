@@ -183,7 +183,6 @@ function layerCount() {
 }
 
 /* ---------- producer panel ---------- */
-const SEL = (a) => a;
 const INST = {
   q: [
     ["bell", "FM bell"],
@@ -877,8 +876,12 @@ function renderPresets() {
   g.classList.toggle("enter", TABIN);
   TABIN = false;
 }
+// view settings (where you're looking, not what you hear): presets keep them, undo skips them (history.js)
+const VIEW_KEYS = ["mapView", "spin", "weather", "viewMix", "zonesOn", "zones", "loop"];
 function applyPreset(p, n) {
-  CFG = clone(DEF);
+  const view = {};
+  VIEW_KEYS.forEach((k) => CFG[k] !== undefined && (view[k] = clone(CFG[k])));
+  CFG = Object.assign(clone(DEF), view);
   Object.entries(p).forEach(([k, v]) => {
     if (k === "style") setStyle(v);
     else if (typeof v === "object") Object.assign(CFG[k], v);
@@ -1153,7 +1156,8 @@ function iosUnlock() {
    once as Play starts, oldest first, a couple of seconds apart. They are real readings and play the same notes
    they would have when they happened; after that, events play as the sensors publish them. */
 function openingPhrase() {
-  const t = Date.now(),
+  const run = PLAY_RUN,
+    t = Date.now(),
     last = S.quakes
       .filter((q) => q.time <= t && passQ(q))
       .sort((a, b) => a.time - b.time)
@@ -1161,7 +1165,7 @@ function openingPhrase() {
   last.forEach((q, i) =>
     setTimeout(
       () => {
-        if (!S.on || S.mode !== 0) return;
+        if (!S.on || S.mode !== 0 || run !== PLAY_RUN) return; // a later Play starts its own phrase
         if (CFG.quant && S.style === "pulse" && A && seq.next > A.ctx.currentTime) playQuake(q, seq.next);
         else playQuake(q);
       },
@@ -1169,11 +1173,23 @@ function openingPhrase() {
     ),
   );
 }
+// PLAY_RUN counts each Play, so timers from an earlier Play can tell they're stale; STARTING stops a double
+// press from starting twice while the audio context is still waking up
+let PLAY_RUN = 0,
+  STARTING = false;
 async function startStop() {
   if (!S.on) {
-    iosUnlock();
-    if (!A) initAudio();
-    await A.ctx.resume();
+    if (STARTING) return;
+    STARTING = true;
+    try {
+      iosUnlock();
+      if (!A) initAudio();
+      await A.ctx.resume();
+    } finally {
+      STARTING = false;
+    }
+    if (S.on) return;
+    PLAY_RUN++;
     A.out.gain.setTargetAtTime(+$("vol").value, A.ctx.currentTime, 0.3);
     S.mode = +$("mode").value;
     S.played.clear();
@@ -1206,6 +1222,7 @@ async function startStop() {
   } else {
     midiRelease();
     S.on = false;
+    midiClock(); // sends MIDI Stop to a synced DAW, so the next Play sends Start again
     if (UNLOCK) UNLOCK.pause();
     A.out.gain.setTargetAtTime(0, A.ctx.currentTime, 0.4);
     document.body.classList.remove("playing");
@@ -1215,8 +1232,9 @@ async function startStop() {
     });
     setMode();
     $("prog").style.width = "0";
-    if (REC) stopRec();
+    // a capture from the Record sheet first: it collects the separate title WAV before its own WAV is written
     if (window.EMRec) EMRec.stop();
+    if (REC) stopRec();
   }
 }
 

@@ -25,7 +25,7 @@ The sound engine is HTML/JavaScript bundled inside the app and run by WebKit. On
 - Open-Meteo (api / marine-api / air-quality-api.open-meteo.com): weather, ocean swell (Copernicus data), air quality
 - Where The ISS At (api.wheretheiss.at) and CelesTrak (celestrak.org): space station position
 - Apple MapKit: the Readings map
-- Google Fonts (typefaces); jsDelivr and cdnjs (world map outline, topojson-client, JSZip)
+- earthmidi.com (fonts, world map outline and libraries are served from the same site)
 No analytics, no tracking, no AI services. (The page footer in this build may still show the website's privacy line mentioning the GoatCounter visit counter; that counter is removed from the app and never runs in it. The next update replaces that line.) No AI runs in the app: every note comes from a data reading through the same rule every time. No authentication or payment services.
 
 5. REGIONS

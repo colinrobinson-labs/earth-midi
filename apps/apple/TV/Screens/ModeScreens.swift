@@ -142,7 +142,7 @@ struct AboutScreen: View {
         HStack {
             VStack(alignment: .leading, spacing: 28) {
                 ScreenTitle(title: "How it works")
-                Text("Earth MIDI turns live readings from the planet into music. Every note comes from a real sensor through a fixed rule, so the same reading always plays the same note.")
+                Text("Earth MIDI turns live readings from the planet into music. Every note comes from a real sensor through the same rule every time, so the same reading always plays the same note.")
                     .font(.system(size: 30)).foregroundStyle(Theme.fg)
                 VStack(alignment: .leading, spacing: 14) {
                     ForEach(TV.order, id: \.self) { k in

@@ -28,6 +28,8 @@ self.addEventListener("install", e => e.waitUntil((async () => {
   try {
     const res = await fetch(here, { cache: "reload" }), html = await res.clone().text();
     if (ok(res)) await c.put(here, res);
+    // every local src= and href= in the page. That includes the <link rel="lazy-script"> tags: the scripts the page only
+    // fetches on first use (Zeus Mode, Record, the Console; js/lazy.js) are saved here so they open offline too
     const refs = [...html.matchAll(/\b(?:src|href)="\/?((?:js|css|vendor|fonts|icons)\/[^"#]+)"/g)].map(m => m[1]);
     const more = ["css/fonts.css", "vendor/land-110m.json", "manifest.webmanifest", "icon.svg", "data/live.json"];
     await Promise.all([...new Set([...refs, ...more])].map(u => fetch(u).then(r => put(u.startsWith("data/") ? DATA : SHELL, new Request(u), r)).catch(() => {})));
@@ -61,12 +63,17 @@ self.addEventListener("fetch", e => {
   if (isPage || isData) {
     const name = isData ? DATA : SHELL;
     e.respondWith((async () => {
-      try { const res = await timeout(fetch(req), isPage ? 4000 : 8000); e.waitUntil(put(name, req, res.clone())); return res; }
+      // data gives up sooner than the page's own 8 s abort, so the last good copy can still win on a hung connection
+      const net = fetch(req);
+      try { const res = await timeout(net, isPage ? 4000 : 5000); e.waitUntil(put(name, req, res.clone())); return res; }
       catch (err) {
         const c = await caches.open(name);
         const hit = await c.match(req, { ignoreSearch: isPage }) || (req.mode === "navigate" && url.pathname === here ? await c.match(here) : null);
         if (hit) return hit;
-        throw err;
+        // nothing cached: a slow network still beats an error page, so keep waiting for it
+        const res = await net;
+        if (res.ok) e.waitUntil(put(name, req, res.clone()));
+        return res;
       }
     })());
     return;

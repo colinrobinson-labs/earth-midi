@@ -1,4 +1,4 @@
-# App Store listing (draft)
+# App Store listing
 
 **Name:** Earth MIDI
 **Subtitle:** The planet, played live

@@ -3,15 +3,14 @@
    Every change to the sound goes through afterCFG() or setStyle() in ui.js, which call HIST.note(). A burst of
    changes (one slider drag, one preset, one Reset all) settles for a moment and then becomes one step.
    View settings (globe/flat, spin, weather, zones, sound follows view) are never undone: they're where you're
-   looking, not what you hear. Mute and solo aren't either, same as most DAWs. History lives only in this tab. */
+   looking, not what you hear (VIEW_KEYS in ui.js). Mute and solo aren't either, same as most DAWs. History lives only in this tab. */
 "use strict";
 const HIST = (() => {
   const MAX = 100,
     SETTLE = 400;
-  const VIEW = ["mapView", "spin", "weather", "viewMix", "zonesOn", "zones", "loop"];
   const snap = () => {
     const c = clone(CFG);
-    VIEW.forEach((k) => delete c[k]);
+    VIEW_KEYS.forEach((k) => delete c[k]);
     return { c, s: S.style, j: JSON.stringify(c) + "|" + S.style };
   };
   let last = snap(),
@@ -75,7 +74,7 @@ const HIST = (() => {
     busy = true;
     try {
       const keep = {};
-      VIEW.forEach((k) => (keep[k] = CFG[k]));
+      VIEW_KEYS.forEach((k) => (keep[k] = CFG[k]));
       CFG = mergeCFG(Object.assign(clone(step.c), keep));
       if (S.style !== step.s) setStyle(step.s);
       if (typeof TEMPO !== "undefined") {

@@ -22,6 +22,7 @@ body.imm #homeBtn{display:none}
  #homeBtn{left:auto;right:max(12px,env(safe-area-inset-right,0px));bottom:auto;top:calc(10px + env(safe-area-inset-top,0px));width:40px;height:40px;padding:0;justify-content:center}
  #homeBtn span{display:none}
  body.god #homeBtn{top:calc(32px + env(safe-area-inset-top,0px))}}
+@media (max-width:340px){#homeBtn{top:calc(3px + env(safe-area-inset-top,0px));width:34px;height:34px}}
 @media (prefers-reduced-motion:reduce){#homeBtn,#homeBtn.show{transition:none;transform:none}}
 #homeAsk{border:1px solid var(--line2);border-radius:16px;background:var(--sf2);color:var(--fg);padding:18px 18px 14px;max-width:min(380px,calc(var(--pw,100vw) - 32px));box-shadow:0 24px 80px rgba(0,0,0,.6)}
 #homeAsk::backdrop{background:rgba(3,5,8,.6);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}

@@ -47,6 +47,7 @@ html.room-panel .pro:not([hidden]){left:0;right:0;top:0;bottom:var(--dock);borde
 html.room-panel .pro>h2,html.room-panel .pro>.exph{padding-right:0}
 html.room-panel .fold-close,html.room-panel .desk-grip,html.room-panel #homeBtn{display:none!important}
 html.room-panel .side{visibility:hidden}
+html.room-panel .skip{display:none}
 /* ---------- big screens: the studio rail ---------- */
 html.rooms-rail .rail-tabs{display:flex;gap:4px;margin:0 0 12px;padding:3px;border:1px solid var(--line2);border-radius:12px;background:var(--sf1)}
 .rail-tabs button{flex:1;min-width:0;height:36px;display:inline-flex;align-items:center;justify-content:center;gap:7px;border:0;border-radius:9px;background:none;color:var(--mute);font:600 13px var(--body);cursor:pointer;transition:background .2s,color .2s}
@@ -67,6 +68,12 @@ html.rooms-rail.rail-pro .main,html.rooms-rail.rail-exp .main{grid-template-colu
   html.rooms-rail .side #pgrid.mas{display:block;columns:2 230px}html.rooms-rail .side #pgrid.mas>*{break-inside:avoid;margin:0 0 12px}}
 /* the rail is one long column: a short, capped stagger so the last cards don't trail in a second late */
 html.rooms-rail .side .enter>*{animation-duration:.4s;animation-delay:calc(min(var(--i,0),4)*35ms)}
+/* short phone screens: the tabs sit beside Play in one row (the rest is in index.html) */
+@media (min-width:480px) and (max-width:700px) and (max-height:480px){
+  html.rooms-phone .rtabs{flex:0 0 auto;width:auto;max-width:none;margin:0;padding:0 0 0 8px;border-top:0;border-left:1px solid var(--line);gap:2px}
+  html.rooms-phone .rtabs button{flex:0 0 54px;min-height:44px;justify-content:center;padding:0}
+  html.rooms-phone .rtabs button::after{top:-4px}
+}
 @keyframes roomIn{from{opacity:0;transform:translateY(8px)}}
 @media (prefers-reduced-motion:reduce){html.room-panel .pro:not([hidden]),html.rooms-rail .side>.pro{animation:none}.rtabs svg,.rtabs button::after{transition:none}}
 `;
@@ -151,11 +158,45 @@ html.rooms-rail .side .enter>*{animation-duration:.4s;animation-delay:calc(min(v
   function fit() {
     if (!(mode === "phone" && room() === "listen") || !map) return R.style.removeProperty("--lh");
     const top = map.getBoundingClientRect().top + scrollY,
-      peek = parseFloat(getComputedStyle(R).getPropertyValue("--peek")) || 64,
-      h = Math.round(innerHeight - top - dock.getBoundingClientRect().height - peek - 6);
-    R.style.setProperty("--lh", Math.max(260, Math.min(h, innerWidth * 1.15)) + "px");
+      pk = parseFloat(getComputedStyle(R).getPropertyValue("--peek")),
+      peek = isNaN(pk) ? 64 : pk,
+      dh = dock.getBoundingClientRect().height,
+      h = Math.round(innerHeight - top - dh - peek - 6),
+      // on a short screen (a phone on its side) the globe can't share the first screen with the title,
+      // so it takes one whole screen above the dock instead of a fixed 260 px that the dock would cut
+      least = innerHeight <= 480 ? Math.max(150, Math.round(innerHeight - dh - 12)) : 260;
+    R.style.setProperty("--lh", Math.max(least, Math.min(h, innerWidth * 1.15)) + "px");
   }
   addEventListener("resize", () => mode === "phone" && fit());
+  // Mix and Export cover the whole page on a phone, so what's underneath leaves the Tab order and the screen
+  // reader's reach until the room closes. The status messages stay live, so "Saved…" is still announced, and the
+  // dock (Play, Record, the tabs) sits outside all of this.
+  const hid = new Set();
+  function cover(on) {
+    const wrap = document.querySelector(".wrap"),
+      main = document.querySelector("main"),
+      bar = document.querySelector(".bar"),
+      under = on
+        ? [wrap, main, bar, bar && bar.querySelector(".status")]
+            .flatMap((p) => (p ? [...p.children] : []))
+            .filter(
+              (el) =>
+                el !== main && el !== bar && el !== pro && el !== exp && !el.matches(".status,.vh1,[role=status]"),
+            )
+        : [];
+    hid.forEach((el) => {
+      if (!under.includes(el)) {
+        el.inert = false;
+        hid.delete(el);
+      }
+    });
+    under.forEach((el) => {
+      if (!el.inert) {
+        el.inert = true;
+        hid.add(el);
+      }
+    });
+  }
   function sync() {
     const moved = place(),
       r = room();
@@ -165,6 +206,7 @@ html.rooms-rail .side .enter>*{animation-duration:.4s;animation-delay:calc(min(v
       R.classList.toggle("room-" + k, mode === "phone" && r === k),
     );
     R.classList.toggle("room-panel", mode === "phone" && (r === "mix" || r === "export"));
+    cover(mode === "phone" && (r === "mix" || r === "export"));
     R.classList.toggle("rail-pro", mode === "rail" && !pro.hidden);
     R.classList.toggle("rail-exp", mode === "rail" && pro.hidden && !exp.hidden);
     tabs.querySelectorAll("[data-room]").forEach((b) => {

@@ -11,18 +11,19 @@ Live at **https://earthmidi.com**. The iPhone, iPad, Mac and Apple TV app is [on
 | Path | What it is |
 |---|---|
 | `index.html` | The instrument: markup and the main stylesheet, one page |
-| `js/` | 27 plain scripts, no framework and no build step. Load order matters, see [docs/architecture.md](docs/architecture.md) |
+| `js/` | 38 plain scripts (37 on the home page), no framework and no bundler. Load order matters, see [docs/architecture.md](docs/architecture.md) |
 | `support.html` `press.html` `whats-new.html` `privacy.html` `404.html` | The other pages, styled by `css/` |
+| `sw.js` | Service worker: the installed web app opens offline with the last data |
 | `vendor/` `fonts/` | topojson-client, JSZip, land outlines and the fonts, all served from earthmidi.com |
-| `scripts/` | Node scripts the deploy runs: data snapshot, cache fingerprints, health check, WeatherKit, icons |
-| `tests/` | Browser smoke test and the offline WeatherKit test |
+| `scripts/` | Node scripts the deploy runs: minify, cache fingerprints, data snapshot, health check, WeatherKit, icons |
+| `tests/` | Unit tests, browser tests, lint config |
 | `.github/workflows/` | Deploy, data refresh and checks |
 | `apps/apple/` | iPhone, iPad, Mac and Apple TV apps ([apps/apple/README.md](apps/apple/README.md)) |
 | `docs/` | Architecture, design system, live data cache, weather switch |
 
 ## Run it
 
-You need Python 3 (or any static file server) and nothing else. There is no `package.json` and nothing to install.
+You need Python 3 (or any static file server) and nothing else to run the site. The `package.json` files in `tests/` and `scripts/` are used only by the checks and the deploy.
 
 ```sh
 git clone https://github.com/colinrobinson-labs/earth-midi.git
@@ -47,24 +48,27 @@ Handy addresses while working:
 
 ## Test it
 
-Needs Node 22. The first two checks need no install:
+Needs Node 22. The first three steps need no browser:
 
 ```sh
-for f in js/*.js scripts/*.mjs tests/*.mjs; do node --check "$f" || break; done
-node tests/weatherkit.test.mjs
+for f in js/*.js sw.js scripts/*.mjs tests/*.mjs; do node --check "$f" || break; done
+(cd tests && npm ci && npx playwright install chromium)
+node --test "tests/*.test.mjs"
 ```
 
-The smoke test opens every page on a phone and a desktop in Chromium, presses Play, and fails on any script error, sideways scroll or serious accessibility problem. With the site already running on port 8765:
+The browser tests open the site on a phone and a desktop in Chromium. With the site already running on port 8765:
 
 ```sh
-npm i --no-save playwright@1.49.1 axe-core@4.10.2
-npx playwright install chromium
-node tests/smoke.mjs
+node tests/smoke.mjs            # every page, press Play, script errors, sideways scroll, axe
+node tests/panels.mjs
+node tests/keyboard-offline.mjs
+node tests/midi-ports.mjs
+node tests/hostile.mjs          # junk share links and files must not get through
 ```
 
-Point it somewhere else with `SITE=http://localhost:9000/ node tests/smoke.mjs`.
+Point them somewhere else with `SITE=http://localhost:9000/ node tests/smoke.mjs`.
 
-`npm i --no-save` creates a `node_modules/` folder that is ignored by git. Every pull request runs all three checks in the **Site check** workflow, against a copy of the site built the same way the deploy builds it.
+`node_modules/` is ignored by git. Every pull request runs these in the **Tests** and **Site check** workflows, against a copy of the site built the way the deploy builds it.
 
 ## Deploy it
 
@@ -72,8 +76,8 @@ Merging to `main` deploys. There is no other step.
 
 The **Deploy site + live data** workflow (`.github/workflows/pages.yml`) does this on every push to `main`:
 
-1. Copies the repo to `_site/` and drops `.github`, `scripts`, `docs`, `tests` and `apps`.
-2. Runs `scripts/stamp.mjs`, which adds `?v=<content hash>` to every script and stylesheet reference so browsers never run a stale file. Don't hand-edit `?v=` values in the repo.
+1. Copies the repo to `_site/` and drops `.github`, `scripts`, `docs`, `tests`, `apps`, `BACKLOG.md` and `README.md`.
+2. Runs `scripts/minify.mjs`, which minifies the home page scripts, marks them `defer` and inlines the font CSS (needs `cd scripts && npm ci`; if it fails, the page ships unminified). Then `scripts/stamp.mjs`, which adds `?v=<content hash>` to every script and stylesheet reference so browsers never run a stale file. Don't hand-edit `?v=` values in the repo.
 3. Runs `scripts/snapshot.mjs` to fetch the live data (next section).
 4. Publishes `_site/` to GitHub Pages. `CNAME` points it at earthmidi.com.
 
@@ -82,6 +86,9 @@ To see exactly what will ship:
 ```sh
 mkdir _site && git archive HEAD | tar -x -C _site
 rm -rf _site/.github _site/scripts _site/docs _site/tests _site/apps
+rm -f _site/BACKLOG.md _site/README.md
+(cd scripts && npm ci)
+node scripts/minify.mjs _site
 node scripts/stamp.mjs _site
 node scripts/snapshot.mjs _site    # optional: adds _site/data/ from the real feeds
 (cd _site && python3 -m http.server 8765)
@@ -93,7 +100,7 @@ One setting has to stay as it is: **Settings → Pages → Source** must be "Git
 
 ## Live data
 
-Every listener reads one cached snapshot instead of hitting 20 free public feeds directly.
+Every listener reads one cached snapshot instead of hitting the 14 free public feeds directly.
 
 - The same deploy workflow runs again every 10 minutes. It refetches the feeds and republishes `data/live.json`, `data/wx.json` and `data/status.json`.
 - GitHub runs scheduled workflows late, so **Keep live data fresh** (`keeper.yml`) starts the deploy every 10 minutes itself. It also opens a "Live data stopped updating" issue when the snapshot goes stale and closes it when data is back.
@@ -117,7 +124,7 @@ brew install xcodegen
 cd apps/apple && xcodegen generate && open EarthMIDI.xcodeproj
 ```
 
-The **Apple apps build** workflow compiles all three unsigned on every change. Signing and upload happen on Colin's Mac. More in [apps/apple/README.md](apps/apple/README.md).
+The **Apple apps build** workflow compiles all three unsigned on every change. Signing and upload happen on my Mac. More in [apps/apple/README.md](apps/apple/README.md).
 
 ## Working on the code
 
